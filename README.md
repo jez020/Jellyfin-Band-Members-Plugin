@@ -31,13 +31,15 @@ The plugin leaves music tags and native People metadata alone. Artists without a
 ### 2. Enable artist cards in Jellyfin Web
 
 1. If JavaScript Injector is missing, add its [maintainer's manifest](https://raw.githubusercontent.com/n00bcodr/Jellyfin-JavaScript-Injector/main/manifest.json) as another repository. Install **JavaScript Injector** from the catalog and restart Jellyfin.
-2. Download `BandMembers.js` from the same Band Members release. Review the script before enabling it because it runs in signed-in browsers.
-3. Open **Dashboard → JS Injector** and add a custom script named **Band Members**. Paste the contents of the file into the script field. Enable the script, require authentication, and leave module mode off and the external source URL empty.
+2. Review `BandMembers.js` from the same Band Members release before enabling it because it runs in signed-in browsers.
+3. In JavaScript Injector's settings, enable **Allow external script URLs**. Open **Dashboard → JS Injector**, add a custom script named **Band Members**, and set its **Script URL** to `https://github.com/OWNER/REPOSITORY/releases/latest/download/BandMembers.js` (replace `OWNER/REPOSITORY` with the repository used above). Leave the code field empty and module mode off. Enable the script and require authentication.
 4. Save and hard-refresh Jellyfin Web with **Command + Shift + R** on Mac or **Ctrl + Shift + R** on Windows and Linux.
 
-For upgrades, update the server plugin through Jellyfin and replace the existing custom script with the matching release's JavaScript. Keep only one copy enabled.
+The URL loads the latest published release's script whenever Jellyfin Web loads, so you do not need to paste it again for future releases. Keep only one Band Members script enabled.
 
 ## How to use
+
+The plugin starts with no saved artists or bands. Add the first lineup by searching for an artist:
 
 1. Open **Dashboard → Band Members**. Select a saved artist or search for an artist in your music library and select a result.
 2. Choose **+ Add member**. For a linked profile, search **Link a Jellyfin person** and select a result. The linked name appears in that field. Change **Display name** afterward if you want a stage name. For a custom profile, enter a display name and leave the person field empty.
