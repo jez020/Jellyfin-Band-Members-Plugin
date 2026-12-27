@@ -1,6 +1,6 @@
 # Band Members for Jellyfin
 
-Give a band its own lineup on its Jellyfin Web artist page. Show who sings, who plays each instrument, and how the lineup has changed. Click a linked member to open their Jellyfin person page.
+Give a band its own lineup on its Jellyfin Web artist page. Show who sings, who plays each instrument, and how the lineup has changed. Click a linked member to open their Jellyfin person page, where cards link back to the bands they're part of.
 
 ## What problem does this solve?
 
@@ -12,7 +12,7 @@ The plugin leaves music tags and native People metadata alone. Artists without a
 
 - Jellyfin Server 12.4.0 is the build target. Other versions are untested.
 - An administrator account and Jellyfin Web served from the same origin as the server.
-- [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) for the artist cards. The dashboard editor works independently. Native clients such as Infuse won't show these cards.
+- [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) for the artist and person page cards. The dashboard editor works independently. Native clients such as Infuse won't show these cards.
 
 ## Install from a GitHub manifest
 
@@ -45,6 +45,8 @@ For upgrades, update the server plugin through Jellyfin and replace the existing
 4. Optionally supply an HTTPS portrait URL. Otherwise the card uses the linked person's Jellyfin image or falls back to initials. External images are fetched by each viewer's browser.
 5. Use **Move up** and **Move down** to arrange the cards. **Unlink person** keeps the member as a custom profile. **Remove member** removes one card. **Remove lineup** clears the artist's entire lineup without deleting the artist.
 6. Click **Save changes**. Reopen the artist in Jellyfin Web to see the cards. Use **Discard changes** to undo unsaved edits.
+
+Linked members appear on their Jellyfin person page with cards linking back to each band or artist lineup they belong to. Custom profiles without a linked Jellyfin person do not appear on person pages.
 
 Lineups are shared across users. Any authenticated server user who knows the artist ID can request its lineup. Only enter information intended for that audience.
 

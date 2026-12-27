@@ -22,6 +22,7 @@ public class Member {
     public string Dates {get;set;}
     public bool Former {get;set;}
 }
+public sealed record BandLink(string Id, string Name);
 public sealed class Plugin : BasePlugin<Config>, IHasWebPages {
     public static Plugin Instance { get; private set; }
     public Plugin(IApplicationPaths paths, IXmlSerializer xml) : base(paths,xml) => Instance=this;
@@ -38,4 +39,8 @@ public class MembersController : ControllerBase {
     [HttpGet("{artistId:guid}")]
     public ActionResult<Member[]> Get(Guid artistId) => Ok(Plugin.Instance.Configuration.Bands
         .FirstOrDefault(b=>Guid.TryParse(b.Id,out var id)&&id==artistId)?.Members ?? []);
+    [HttpGet("Person/{personId:guid}")]
+    public ActionResult<BandLink[]> GetForPerson(Guid personId) => Ok(Plugin.Instance.Configuration.Bands
+        .Where(b=>b.Members.Any(m=>Guid.TryParse(m.Person,out var id)&&id==personId))
+        .Select(b=>new BandLink(b.Id,b.Name)).ToArray());
 }
