@@ -22,7 +22,7 @@ The plugin leaves music tags and native People metadata alone. Artists without a
 2. In Jellyfin, open **Dashboard → Plugins → Repositories**. Click **+**, name the repository **Band Members**, and enter the URL below. Replace `OWNER` and `REPOSITORY` with the GitHub account and repository names. Keep `latest/download` so Jellyfin can discover updates.
 
    ```text
-   https://github.com/OWNER/REPOSITORY/releases/latest/download/manifest.json
+   https://github.com/jez020/Jellyfin-Band-Members-Plugin/releases/latest/download/manifest.json
    ```
 
 3. Save, open **Plugins → Catalog**, and install **Band Members**. Restart Jellyfin, then reload the dashboard.
