@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html><head><title>Band Members</title></head><body>
+<div id="bandEditor" data-role="page" class="page type-interior pluginConfigurationPage">
+<div data-role="content"><div class="content-primary" style="max-width:58rem">
+<h1>Band Members</h1>
+<p>Choose a saved artist or search your library. Changes stay in this editor until you save.</p>
+<div id="bmTools"></div><div id="bmList"></div><div id="bmActions"></div>
+<p id="bmStatus" role="status" style="padding-bottom:5em"></p>
+</div></div>
+<script>
+(function(){
+const root=document.getElementById('bandEditor'), tools=root.querySelector('#bmTools'), list=root.querySelector('#bmList'), actions=root.querySelector('#bmActions'), status=root.querySelector('#bmStatus');
+const plugin='cf10201d-b22d-4dd9-b244-3b4504bb883f';
+let data,active,baseline;
+function el(parent,tag,text){
+ const n=document.createElement(tag); if(text)n.textContent=text; parent.insertBefore(n,null); return n;
+}
+function button(parent,label,fn,primary){
+ const n=el(parent,'button',label);n.type='button';n.className='raised button-submit emby-button'+(primary?'':' button-cancel');
+ n.style.cssText='margin:.35em .5em .35em 0;background:'+(primary?'#12689b':'#394454')+';color:white;padding:.7em 1em;border-radius:.6em';
+ n.onclick=fn;return n;
+}
+function field(parent,title,obj,key,type){
+ const label=el(parent,'label',title); label.style.cssText='display:block;margin:.6em 0;min-width:0';
+ const n=el(label,'input');n.type=type||'text';n.className='emby-input';
+ n.style.cssText='display:block;box-sizing:border-box;width:100%;margin-top:.3em;min-height:2.6em';
+ n.value=obj[key]||'';n.oninput=()=>obj[key]=n.value;return n;
+}
+const people=new Map();
+function search(parent,kind,select,member){
+ const box=el(parent,'div'), q=field(box,kind==='Artists'?'Find an artist':member?.Person?'Linked Jellyfin person':'Link a Jellyfin person',{},'q'), results=el(box,'div');
+ let timer,version=0;
+ const id=member?.Person;
+ if(id){
+  let linked=people.get(id)||member.Name||id;
+  q.value=linked;
+  q.onfocus=()=>q.select();
+  q.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();q.blur()}};
+  q.onblur=()=>setTimeout(()=>{
+   if(box.contains(document.activeElement))return;
+   ++version;clearTimeout(timer);results.replaceChildren();q.value=linked;
+  },220);
+  if(!people.has(id))request('Items',{Ids:id,Limit:1}).then(r=>{
+   const person=r.Items.find(x=>x.Id.replaceAll('-','').toLowerCase()===id.replaceAll('-','').toLowerCase());
+   if(!person?.Name)throw Error();
+   people.set(id,person.Name);linked=person.Name;
+   if(!version||document.activeElement!==q)q.value=linked;
+  }).catch(()=>{q.title='Could not verify linked person '+id});
+ }
+ q.oninput=()=>{
+  clearTimeout(timer);const v=++version;results.replaceChildren();if(!q.value.trim())return;
+  timer=setTimeout(async()=>{
+   try{
+    const r=await request(kind,{SearchTerm:q.value.trim(),Limit:12});
+    if(v!==version)return;
+    if(!r.Items.length)results.textContent='No matches';
+    for(const item of r.Items)button(results,item.Name,()=>{results.replaceChildren();q.value='';select(item)});
+   }catch(e){results.textContent='Search failed. Check your connection.'}
+  },300);
+ };
+}
+function draw(){
+ tools.replaceChildren();list.replaceChildren();actions.replaceChildren();
+ for(const b of data.Bands)button(tools,b.Name,()=>{active=b;draw()},b===active);
+ search(tools,'Artists',item=>{
+  active=data.Bands.find(b=>b.Id===item.Id);
+  if(!active){active={Id:item.Id,Name:item.Name,Members:[]};data.Bands.push(active)}
+  draw();
+ });
+ if(active){
+  el(list,'h2',active.Name);
+  const rows=active.Members;
+  rows.forEach((m,i)=>{
+   const card=el(list,'div');card.style.cssText='border:1px solid #8886;border-radius:1em;padding:1em;margin:1em 0';
+   el(card,'strong',(i+1)+' · '+(m.Person?'Linked person':'Custom profile'));
+   const grid=el(card,'div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:0 1em';
+   field(grid,'Display name',m,'Name');field(grid,'Role or instrument',m,'Role');
+   field(grid,'Membership dates',m,'Dates');field(grid,'Accent',m,'Color','color');
+   field(card,'Portrait override (HTTPS image URL)',m,'Portrait','url');
+   const former=el(card,'label'),check=el(former,'input');check.type='checkbox';check.checked=!!m.Former;check.onchange=()=>m.Former=check.checked;el(former,'span',' Former member');
+   search(card,'Persons',person=>{people.set(person.Id,person.Name);m.Person=person.Id;m.Name=person.Name;draw()},m);
+   if(m.Person)button(card,'Unlink person',()=>{m.Person='';draw()});
+   function move(to){rows.splice(to,0,rows.splice(i,1)[0]);draw()}
+   if(i)button(card,'↑ Move up',()=>move(i-1));
+   if(i<rows.length-1)button(card,'↓ Move down',()=>move(i+1));
+   button(card,'Remove member',()=>{rows.splice(i,1);draw()});
+  });
+  button(actions,'+ Add member',()=>{rows.push({Name:'',Role:'',Color:'#92cafa',Portrait:'',Dates:'',Person:'',Former:false});draw();list.lastElementChild.querySelector('input').focus()});
+  button(actions,'Remove lineup',()=>{if(confirm('Remove this lineup from Band Members? Your Jellyfin artist will stay in your library.')){data.Bands.splice(data.Bands.indexOf(active),1);active=data.Bands[0];draw()}});
+ }
+ button(actions,'Save changes',async()=>{
+  for(const b of data.Bands)for(const m of b.Members){
+   if(!m.Name?.trim()||(m.Portrait&&!/^https:\/\/[^\s]+$/i.test(m.Portrait))){status.textContent='Check the name and HTTPS portrait URL for '+b.Name;return}
+  }
+  const snapshot=JSON.stringify(data);status.textContent='Saving…';
+  try{
+   const current=await readConfig();
+   if(JSON.stringify(current)!==baseline){status.textContent='Another session changed the settings. Reload before saving.';return}
+   await request(endpoint,{},snapshot);
+   baseline=JSON.stringify(await readConfig());
+   status.textContent=snapshot===JSON.stringify(data)?'Saved. Reopen the artist page to see changes.':'Saved earlier changes. Save again to include your newest edits.';
+  }catch(e){status.textContent='Save failed. Check admin access and try again.'}
+ },true);
+ button(actions,'Discard changes',()=>{if(confirm('Discard unsaved edits?'))load()});
+}
+const endpoint='Plugins/'+plugin+'/Configuration';
+async function request(path,params={},body){
+ const api=window.ApiClient;
+ const url=new URL(api.getUrl(path,params),location.href);
+ if(url.origin!==location.origin)throw Error('Open the dashboard on the Jellyfin server address');
+ const token=api.accessToken();
+ if(!token)throw Error('Please sign in again');
+ const response=await fetch(url,{method:body?'POST':'GET',cache:'no-store',headers:{Authorization:'MediaBrowser Token="'+token+'"','Content-Type':'application/json'},body});
+ if(!response.ok)throw Error('HTTP '+response.status);
+ if(!body)return response.json();
+}
+async function readConfig(){
+ const result=await request(endpoint);
+ if(!Array.isArray(result.Bands))throw Error('Missing Bands array');
+ return result;
+}
+async function load(){
+ let phase='Read settings';
+ status.textContent='Loading band members…';
+ try{
+  data=await readConfig();baseline=JSON.stringify(data);active=data.Bands[0];
+  phase='Display lineup';draw();status.textContent='';
+ }catch(e){
+  status.textContent=phase+' failed. '+e.message+' ';
+  button(status,'Retry',load);
+ }
+}
+load();
+})();
+</script></div></body></html>
